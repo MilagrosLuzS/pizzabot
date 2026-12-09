@@ -45,10 +45,18 @@
 <!-- ============ 2 y 3. PEDIDO ============ -->
 <h2>2. Hacer un pedido</h2>
 <div class="caja">
-  <p>Escribí el pedido así: <b>2 muzza, 1 faina, 3 fugazzeta</b></p>
-  <p class="gris">Productos: muzza, fugazzeta, napolitana, calabresa, canchera, faina, empanadas</p>
-  <input type="text" id="pedido" value="2 muzza, 1 faina, 3 fugazzeta">
-  <button class="principal" onclick="hacerPedido()">Revisar pedido</button>
+  <p>Elegí cuántas querés de cada cosa:</p>
+  <div id="productos"></div>
+  <p>Tu pedido: <code id="textoPedido" class="gris">(todavía vacío)</code></p>
+  <button class="principal" onclick="hacerPedido(textoDelPedido())">Revisar pedido</button>
+  <button onclick="vaciar()">Vaciar</button>
+
+  <details style="margin-top:14px">
+    <summary class="gris">Escribir el pedido a mano (para probar el autómata con pedidos mal escritos)</summary>
+    <p class="gris">Ejemplos: <code>2 muzza, 1 faina</code> (bien) · <code>2 muzza,, faina</code> (mal) · <code>dos muzza</code> (mal)</p>
+    <input type="text" id="pedidoMano" value="2 muzza,, faina">
+    <button onclick="hacerPedido(document.getElementById('pedidoMano').value)">Revisar</button>
+  </details>
   <div id="resPedido"></div>
 </div>
 
@@ -124,10 +132,51 @@ async function empezar() {
 }
 
 // ---------- 2 y 3. Pedido: autómata + máquina de Turing ----------
-async function hacerPedido() {
-  const r = await post("/pedido", {texto: document.getElementById("pedido").value});
-  let html = "<h3>Autómata</h3><p>Palabras (tokens): " +
-             r.palabras.map(p => `<code>${p}</code>`).join(" ") + "</p>";
+// Los botones arman el texto del pedido (por ejemplo "2 muzza, 1 faina").
+// Ese texto después lo revisa el autómata, igual que si lo escribieran a mano.
+const PRODUCTOS = ["muzza", "faina", "fugazzeta", "napolitana", "calabresa", "canchera", "empanadas"];
+const cantidad = {};
+
+function dibujarProductos() {
+  document.getElementById("productos").innerHTML = PRODUCTOS.map(p => `
+    <div style="display:inline-block; width:31%; margin:4px 0">
+      <button onclick="cambiar('${p}', -1)">−</button>
+      <b id="cant-${p}" style="display:inline-block; width:22px; text-align:center">${cantidad[p] || 0}</b>
+      <button onclick="cambiar('${p}', 1)">+</button>
+      ${p}
+    </div>`).join("");
+}
+
+function cambiar(producto, delta) {
+  cantidad[producto] = Math.max(0, (cantidad[producto] || 0) + delta);
+  document.getElementById("cant-" + producto).textContent = cantidad[producto];
+  const t = textoDelPedido();
+  document.getElementById("textoPedido").textContent = t || "(todavía vacío)";
+}
+
+function textoDelPedido() {
+  return PRODUCTOS.filter(p => cantidad[p] > 0).map(p => `${cantidad[p]} ${p}`).join(", ");
+}
+
+function vaciar() {
+  PRODUCTOS.forEach(p => cantidad[p] = 0);
+  dibujarProductos();
+  document.getElementById("textoPedido").textContent = "(todavía vacío)";
+  document.getElementById("resPedido").innerHTML = "";
+}
+
+function sinHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+}
+
+async function hacerPedido(texto) {
+  if (!texto.trim()) {
+    document.getElementById("resPedido").innerHTML = "<p>Agregá al menos un producto con el botón +.</p>";
+    return;
+  }
+  const r = await post("/pedido", {texto: texto});
+  let html = `<h3>Autómata</h3><p>Pedido: <code>${sinHtml(texto)}</code></p><p>Palabras (tokens): ` +
+             r.palabras.map(p => `<code>${sinHtml(p)}</code>`).join(" ") + "</p>";
   html += '<p class="estados">Estados: ' + r.camino.map(e =>
           `<span class="${e === 'error' ? 'error' : (e === 'q2' ? 'ok' : '')}">${e}</span>`).join(" → ") + "</p>";
   if (!r.valido) {
@@ -171,6 +220,7 @@ async function calcularRuta() {
 function factorial(n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 
 empezar();
+dibujarProductos();
 cargarPizzerias();
 </script>
 </body>
