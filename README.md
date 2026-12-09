@@ -2,6 +2,8 @@
 
 Sistema experto sobre pizzerías porteñas. Trabajo final de Algoritmia y Lógica Computacional (UCA).
 
+**Integrantes:** Milagros Luz Soler y Pablo Lamela · **Docente:** Antonio Quintero Rincón
+
 La primera vez lleva unos 15 minutos. Seguí los pasos en orden.
 
 ## Qué hay en la carpeta
