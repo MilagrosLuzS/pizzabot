@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PizzaBot</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px;
+         background: #fdf8f2; color: #333; }
+  h1 { color: #b3261e; margin-bottom: 0; }
+  h2 { color: #b3261e; border-bottom: 2px solid #f0d9c4; padding-bottom: 4px; margin-top: 40px; }
+  .sub { color: #777; margin-top: 4px; }
+  .caja { background: white; border: 1px solid #e8dccf; border-radius: 8px; padding: 16px; }
+  .chat { height: 320px; overflow-y: auto; }
+  .bot, .yo { padding: 8px 12px; border-radius: 10px; margin: 6px 0; max-width: 75%; }
+  .bot { background: #f6e9dc; }
+  .yo  { background: #b3261e; color: white; margin-left: auto; text-align: right; }
+  .opciones button, button { background: white; border: 1px solid #b3261e; color: #b3261e;
+         padding: 6px 12px; border-radius: 6px; margin: 4px 4px 0 0; cursor: pointer; }
+  button.principal { background: #b3261e; color: white; }
+  input[type=text] { padding: 7px; width: 320px; border: 1px solid #ccc; border-radius: 6px; }
+  .reco { border-left: 4px solid #b3261e; padding: 6px 10px; margin: 8px 0; background: #fffaf5; }
+  .gris { color: #777; font-size: 14px; }
+  .estados span { display: inline-block; padding: 3px 8px; margin: 2px; border-radius: 4px;
+                  background: #eee; font-family: monospace; }
+  .estados span.error { background: #f8d7d4; }
+  .estados span.ok { background: #d6efdc; }
+  pre { background: #f4f1ec; padding: 10px; border-radius: 6px; max-height: 220px; overflow-y: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid #eee; padding: 6px; text-align: left; vertical-align: top; }
+  label { display: inline-block; width: 45%; margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<h1>🍕 PizzaBot</h1>
+<p class="sub">Sistema experto en pizzerías porteñas — Algoritmia y Lógica Computacional (UCA)</p>
+
+<!-- ============ 1. CHAT: SISTEMA EXPERTO ============ -->
+<h2>1. ¿A qué pizzería voy?</h2>
+<div class="caja">
+  <div class="chat" id="chat"></div>
+  <div class="opciones" id="opciones"></div>
+</div>
+
+<!-- ============ 2 y 3. PEDIDO ============ -->
+<h2>2. Hacer un pedido</h2>
+<div class="caja">
+  <p>Escribí el pedido así: <b>2 muzza, 1 faina, 3 fugazzeta</b></p>
+  <p class="gris">Productos: muzza, fugazzeta, napolitana, calabresa, canchera, faina, empanadas</p>
+  <input type="text" id="pedido" value="2 muzza, 1 faina, 3 fugazzeta">
+  <button class="principal" onclick="hacerPedido()">Revisar pedido</button>
+  <div id="resPedido"></div>
+</div>
+
+<!-- ============ 4. RUTA ============ -->
+<h2>3. Noche de pizza: la ruta más corta</h2>
+<div class="caja">
+  <p>Elegí las pizzerías. Se sale y se vuelve al Obelisco.</p>
+  <div id="listaPizzerias"></div>
+  <p><button class="principal" onclick="calcularRuta()">Calcular ruta</button></p>
+  <div id="resRuta"></div>
+</div>
+
+<p class="gris" style="margin-top:40px">Las distancias son aproximadas (línea recta × 1,3).</p>
+
+<script>
+// ---------- utilidades ----------
+async function post(url, datos) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"},
+                              body: JSON.stringify(datos)});
+  return r.json();
+}
+function lindo(x) { return x.replaceAll("_", " "); }
+
+// ---------- 1. Chat del sistema experto ----------
+let preguntas = [], respuestas = {}, i = 0;
+
+function decir(texto, quien) {
+  const div = document.createElement("div");
+  div.className = quien;
+  div.innerHTML = texto;
+  document.getElementById("chat").appendChild(div);
+  document.getElementById("chat").scrollTop = 99999;
+}
+
+function siguientePregunta() {
+  const ops = document.getElementById("opciones");
+  ops.innerHTML = "";
+  if (i >= preguntas.length) { terminar(); return; }
+  const p = preguntas[i];
+  decir(p.Texto, "bot");
+  p.Opciones.forEach(op => {
+    const b = document.createElement("button");
+    b.textContent = lindo(op);
+    b.onclick = () => { respuestas[p.Id] = op; decir(lindo(op), "yo"); i++; siguientePregunta(); };
+    ops.appendChild(b);
+  });
+}
+
+async function terminar() {
+  const recos = await post("/recomendar", respuestas);
+  if (recos.length === 0) {
+    decir("No encontré ninguna que cumpla lo que pediste. ¡Probá de nuevo!", "bot");
+  } else {
+    let html = "Te recomiendo:";
+    recos.forEach((r, k) => {
+      html += `<div class="reco"><b>${k + 1}. ${r.nombre}</b> (${r.puntos} puntos)<br>
+               <span class="gris">${r.direccion}</span><br>Porque ${r.motivos.join(", ")}.</div>`;
+    });
+    decir(html, "bot");
+  }
+  const b = document.createElement("button");
+  b.textContent = "Empezar de nuevo";
+  b.onclick = empezar;
+  document.getElementById("opciones").appendChild(b);
+}
+
+async function empezar() {
+  document.getElementById("chat").innerHTML = "";
+  respuestas = {}; i = 0;
+  preguntas = await (await fetch("/preguntas")).json();
+  decir("¡Hola! Soy PizzaBot. Te hago unas preguntas y te digo a qué pizzería ir.", "bot");
+  siguientePregunta();
+}
+
+// ---------- 2 y 3. Pedido: autómata + máquina de Turing ----------
+async function hacerPedido() {
+  const r = await post("/pedido", {texto: document.getElementById("pedido").value});
+  let html = "<h3>Autómata</h3><p>Palabras (tokens): " +
+             r.palabras.map(p => `<code>${p}</code>`).join(" ") + "</p>";
+  html += '<p class="estados">Estados: ' + r.camino.map(e =>
+          `<span class="${e === 'error' ? 'error' : (e === 'q2' ? 'ok' : '')}">${e}</span>`).join(" → ") + "</p>";
+  if (!r.valido) {
+    html += "<p><b>❌ Pedido mal escrito.</b> El autómata no terminó en el estado final (q2).</p>";
+  } else {
+    html += "<p><b>✅ Pedido válido.</b> El autómata terminó en q2, que es el estado final.</p>";
+    html += `<h3>Máquina de Turing</h3><p>Cinta de entrada: <code>${r.cinta}</code> →
+             resultado: <code>${r.resultado}</code> = <b>${r.total} porciones</b>
+             (en ${r.fotos.length - 1} pasos)</p>`;
+    html += "<p class='gris'>Paso a paso (el estado está entre corchetes, donde está el cabezal; _ es blanco):</p>";
+    html += "<pre>" + r.fotos.map((f, k) => `${String(k).padStart(3)}: ${f}`).join("\n") + "</pre>";
+  }
+  document.getElementById("resPedido").innerHTML = html;
+}
+
+// ---------- 4. Ruta ----------
+async function cargarPizzerias() {
+  const ps = await (await fetch("/pizzerias")).json();
+  document.getElementById("listaPizzerias").innerHTML = ps.map(p =>
+    `<label><input type="checkbox" value="${p.Id}" checked> ${p.Nombre}
+     <span class="gris">(${lindo(p.Zona)})</span></label>`).join("");
+}
+
+async function calcularRuta() {
+  const elegidas = [...document.querySelectorAll("#listaPizzerias input:checked")].map(c => c.value);
+  document.getElementById("resRuta").innerHTML = "<p class='gris'>Calculando...</p>";
+  const r = await post("/ruta", elegidas);
+  if (r.error) { document.getElementById("resRuta").innerHTML = r.error; return; }
+  const dif = ((r.rapida.km / r.exacta.km - 1) * 100).toFixed(1);
+  document.getElementById("resRuta").innerHTML = `
+    <table>
+      <tr><th></th><th>Fuerza bruta (exacta)</th><th>Vecino más cercano (rápida)</th></tr>
+      <tr><td>Idea</td><td>Prueba todos los órdenes: ${r.n}! = ${factorial(r.n).toLocaleString("es-AR")} rutas</td>
+          <td>Va siempre a la más cercana</td></tr>
+      <tr><td>Complejidad</td><td>O(n!)</td><td>O(n²)</td></tr>
+      <tr><td>Kilómetros</td><td><b>${r.exacta.km} km</b></td><td>${r.rapida.km} km (${dif}% más)</td></tr>
+      <tr><td>Tiempo</td><td>${r.exacta.ms} ms</td><td>${r.rapida.ms} ms</td></tr>
+      <tr><td>Ruta</td><td>${r.exacta.ruta.join("<br>")}</td><td>${r.rapida.ruta.join("<br>")}</td></tr>
+    </table>`;
+}
+function factorial(n) { return n <= 1 ? 1 : n * factorial(n - 1); }
+
+empezar();
+cargarPizzerias();
+</script>
+</body>
+</html>

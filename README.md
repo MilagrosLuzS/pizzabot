@@ -1,0 +1,111 @@
+# PizzaBot — cómo correrlo paso a paso
+
+Sistema experto sobre pizzerías porteñas. Trabajo final de Algoritmia y Lógica Computacional (UCA).
+
+La primera vez lleva unos 15 minutos. Seguí los pasos en orden.
+
+## Qué hay en la carpeta
+
+| Archivo | Qué es |
+|---|---|
+| `pizzeria.pl` | El "cerebro" en Prolog: pizzerías, reglas, autómata, máquina de Turing y ruta |
+| `app.py` | El servidor en Python que une la página con Prolog |
+| `templates/index.html` | La página web |
+| `prueba_pyswip.py` | Prueba de que Python se conecta con Prolog |
+| `grafico.py` | Mide los tiempos de la ruta y arma `complejidad.png` |
+| `requirements.txt` | Las librerías de Python que hacen falta |
+| `docs/` | El informe (Word) y la guía para el oral (PDF) |
+
+---
+
+## Paso 1 — Instalar Python
+
+1. Entrá a https://www.python.org/downloads/ y bajá la última versión.
+2. **Windows:** en el instalador, **tildá "Add python.exe to PATH"** (abajo de todo) antes de darle a Install.
+3. Para verificar, abrí una terminal (en Windows buscá "cmd"; en Mac, "Terminal") y escribí:
+   ```
+   python --version
+   ```
+   Tiene que decir `Python 3.algo`. En Mac, si no anda, usá `python3` (y `pip3` en vez de `pip`) en todos los pasos.
+
+## Paso 2 — Instalar SWI-Prolog
+
+1. Entrá a https://www.swi-prolog.org/download/stable
+2. **Windows:** bajá la versión de 64 bits. Cuando el instalador pregunte, elegí **"Add swipl to the system PATH"**.
+   **Mac:** con Homebrew: `brew install swi-prolog`
+3. **Cerrá la terminal y abrila de nuevo.** Verificá con:
+   ```
+   swipl --version
+   ```
+
+## Paso 3 — Abrir la terminal en la carpeta del proyecto
+
+- **Windows:** abrí la carpeta del proyecto en el Explorador, escribí `cmd` en la barra de direcciones (arriba) y apretá Enter.
+- **Mac:** clic derecho en la carpeta → "Nuevo terminal en la carpeta".
+
+## Paso 4 — Instalar las librerías
+
+```
+pip install -r requirements.txt
+```
+Si `pip` no se reconoce: `python -m pip install -r requirements.txt`
+
+## Paso 5 — Probar la conexión con Prolog
+
+```
+python prueba_pyswip.py
+```
+Tiene que mostrar:
+```
+[{'X': 'john'}, {'X': 'gina'}]
+```
+
+## Paso 6 — Abrir PizzaBot
+
+```
+python app.py
+```
+Esperá a que aparezca `Running on http://127.0.0.1:5000` y abrí esa dirección en el navegador:
+
+**http://127.0.0.1:5000**
+
+Para apagarlo: en la terminal, `Ctrl + C`.
+
+En la página hay tres partes:
+1. **¿A qué pizzería voy?** — el chat del sistema experto. Respondés con botones y te recomienda pizzerías con el porqué.
+2. **Hacer un pedido** — escribís `2 muzza, 1 faina, 3 fugazzeta`. El autómata revisa que esté bien escrito y la máquina de Turing suma las porciones.
+3. **Noche de pizza** — elegís pizzerías y calcula la ruta más corta de dos formas (fuerza bruta y vecino más cercano) para comparar.
+
+## (Opcional) Regenerar el gráfico de complejidad
+
+```
+python grafico.py
+```
+
+## (Opcional) Usar Prolog solo
+
+```
+swipl pizzeria.pl
+```
+Y probá, por ejemplo:
+```prolog
+?- revisar_pedido('2 muzza, 1 faina', Palabras, Camino, R).
+?- sumar('11+1+111', Resultado, Fotos).
+?- responder(pizza, fugazzeta), recomendar(R).
+```
+Para salir: `halt.`
+
+---
+
+## Si algo falla
+
+| Problema | Solución |
+|---|---|
+| `python` no se reconoce | Reinstalá Python tildando "Add python.exe to PATH". En Mac usá `python3`. |
+| `swipl` no se reconoce | Reinstalá SWI-Prolog con la opción del PATH y abrí una terminal nueva. |
+| `No module named 'pyswip'` o `'flask'` | Te salteaste el Paso 4. |
+| Error que menciona `libswipl` o "SWI-Prolog not found" | Python no encuentra Prolog. Fijate que `swipl --version` ande en esa misma terminal. En Windows, Python y SWI-Prolog tienen que ser los dos de 64 bits. |
+| `Address already in use` | Ya está abierto en otra terminal. Cerrala o reiniciá la compu. |
+| La página dice que no se puede conectar | Fijate que `python app.py` siga corriendo en la terminal. |
+
+**Consejo:** el día antes del oral, hacé los pasos 5 y 6 en la misma compu que van a llevar.
