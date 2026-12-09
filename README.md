@@ -13,6 +13,8 @@ La primera vez lleva unos 15 minutos. Seguí los pasos en orden.
 | `templates/index.html` | La página web |
 | `prueba_pyswip.py` | Prueba de que Python se conecta con Prolog |
 | `grafico.py` | Mide los tiempos de la ruta y arma `complejidad.png` |
+| `analisis_np.py` | Analiza el problema del viajante: en qué casos falla la heurística, gráfico del peor caso (`rutas_ejemplo.png`) y proyección de tiempos |
+| `pruebas.py` | 17 casos de prueba de todas las partes del sistema |
 | `requirements.txt` | Las librerías de Python que hacen falta |
 | `docs/` | El informe (Word) y la guía para el oral (PDF) |
 
@@ -76,10 +78,12 @@ En la página hay tres partes:
 2. **Hacer un pedido** — armás el pedido con los botones + y − de cada producto. Abajo se va escribiendo solo (por ejemplo `2 muzza, 1 faina, 3 fugazzeta`). Al tocar "Revisar pedido", el autómata revisa que esté bien escrito y la máquina de Turing suma las porciones. En "Escribir el pedido a mano" se puede probar un pedido mal escrito, como `2 muzza,, faina`, para ver cómo lo rechaza el autómata.
 3. **Noche de pizza** — elegís pizzerías y calcula la ruta más corta de dos formas (fuerza bruta y vecino más cercano) para comparar.
 
-## (Opcional) Regenerar el gráfico de complejidad
+## (Opcional) Pruebas, gráficos y análisis
 
 ```
-python grafico.py
+python pruebas.py        # corre los 17 casos de prueba (tiene que decir 17 de 17)
+python grafico.py        # mide tiempos y arma complejidad.png
+python analisis_np.py    # casos donde falla la heurística + proyección (tarda unos segundos)
 ```
 
 ## (Opcional) Usar Prolog solo
