@@ -31,12 +31,14 @@ La primera vez lleva unos 15 minutos. Seguí los pasos en orden.
    python --version
    ```
    Tiene que decir `Python 3.algo`. En Mac, si no anda, usá `python3` (y `pip3` en vez de `pip`) en todos los pasos.
+4. **Linux:** casi siempre ya viene instalado. Verificá con `python3 --version`; si no está, instalalo con el gestor de paquetes (`sudo apt install python3 python3-venv` en Ubuntu/Debian, `sudo pacman -S python` en Arch).
 
 ## Paso 2 — Instalar SWI-Prolog
 
 1. Entrá a https://www.swi-prolog.org/download/stable
 2. **Windows:** bajá la versión de 64 bits. Cuando el instalador pregunte, elegí **"Add swipl to the system PATH"**.
    **Mac:** con Homebrew: `brew install swi-prolog`
+   **Linux:** con el gestor de paquetes: `sudo apt install swi-prolog` (Ubuntu/Debian), `sudo pacman -S swi-prolog` (Arch), `sudo dnf install pl` (Fedora).
 3. **Cerrá la terminal y abrila de nuevo.** Verificá con:
    ```
    swipl --version
@@ -46,6 +48,7 @@ La primera vez lleva unos 15 minutos. Seguí los pasos en orden.
 
 - **Windows:** abrí la carpeta del proyecto en el Explorador, escribí `cmd` en la barra de direcciones (arriba) y apretá Enter.
 - **Mac:** clic derecho en la carpeta → "Nuevo terminal en la carpeta".
+- **Linux:** abrí una terminal y entrá a la carpeta con `cd`, por ejemplo `cd ~/Projects/pizzabot`.
 
 ## Paso 4 — Instalar las librerías
 
@@ -53,6 +56,14 @@ La primera vez lleva unos 15 minutos. Seguí los pasos en orden.
 pip install -r requirements.txt
 ```
 Si `pip` no se reconoce: `python -m pip install -r requirements.txt`
+
+**Linux:** la mayoría de las distribuciones no deja instalar librerías con `pip` en el Python del sistema (error `externally-managed-environment`). Hay que crear un entorno virtual (venv) dentro de la carpeta del proyecto:
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+Si usás la terminal fish, el segundo comando es `source .venv/bin/activate.fish`. Cada vez que abras una terminal nueva tenés que volver a activarlo con `source` antes de los pasos 5 y 6. Para saber si está activo: `which python` tiene que mostrar una ruta que termine en `.venv/bin/python`. En VS Code, elegí ese intérprete con "Python: Select Interpreter" y las terminales nuevas lo activan solas.
 
 ## Paso 5 — Probar la conexión con Prolog
 
@@ -109,9 +120,10 @@ Para salir: `halt.`
 |---|---|
 | `python` no se reconoce | Reinstalá Python tildando "Add python.exe to PATH". En Mac usá `python3`. |
 | `swipl` no se reconoce | Reinstalá SWI-Prolog con la opción del PATH y abrí una terminal nueva. |
-| `No module named 'pyswip'` o `'flask'` | Te salteaste el Paso 4. |
+| `No module named 'pyswip'` o `'flask'` | Te salteaste el Paso 4. En Linux, puede ser que no esté activado el venv (`source .venv/bin/activate`). |
+| `externally-managed-environment` al hacer `pip install` (Linux) | Creá y activá el venv como dice el Paso 4. |
 | Error que menciona `libswipl` o "SWI-Prolog not found" | Python no encuentra Prolog. Fijate que `swipl --version` ande en esa misma terminal. En Windows, Python y SWI-Prolog tienen que ser los dos de 64 bits. |
-| `Address already in use` | Ya está abierto en otra terminal. Cerrala o reiniciá la compu. |
+| `Address already in use` | Ya está abierto en otra terminal. Cerrala o reiniciá la compu. En Linux también podés liberar el puerto con `fuser -k 5000/tcp`. |
 | La página dice que no se puede conectar | Fijate que `python app.py` siga corriendo en la terminal. |
 
 **Consejo:** el día antes del oral, hacé los pasos 5 y 6 en la misma compu que van a llevar.
