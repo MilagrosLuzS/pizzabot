@@ -5,6 +5,8 @@
 # Después abrir:   http://127.0.0.1:5000
 
 import time
+from typing import Any
+
 from flask import Flask, jsonify, render_template, request
 from pyswip import Prolog
 
@@ -13,7 +15,7 @@ prolog = Prolog()
 prolog.consult("pizzeria.pl")
 
 
-def texto(x):
+def texto(x) -> Any:
     # PySwip a veces devuelve bytes; lo pasamos a texto normal
     if isinstance(x, bytes):
         return x.decode("utf-8")
@@ -22,7 +24,7 @@ def texto(x):
     return x if isinstance(x, (int, float)) else str(x)
 
 
-def consultar(q):
+def consultar(q) -> list[dict[str, Any]]:
     return [{k: texto(v) for k, v in r.items()} for r in prolog.query(q)]
 
 
