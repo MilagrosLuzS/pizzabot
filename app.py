@@ -102,11 +102,16 @@ def ruta():
     rapida = consultar(f"ruta_rapida({lista}, Ruta, Km)")[0]
     t_rapida = (time.perf_counter() - t) * 1000
 
+    # Coordenadas para dibujar el mapa
+    lugares = {r["P"]: {"nombre": nombre(r["P"]), "lat": r["Lat"], "lon": r["Lon"]}
+               for r in consultar("lugar(P, Lat, Lon)") if r["P"] in exacta["Ruta"]}
+
     return jsonify({
         "n": len(elegidas),
-        "exacta": {"ruta": [nombre(p) for p in exacta["Ruta"]], "km": round(exacta["Km"], 1),
+        "lugares": lugares,
+        "exacta": {"ids": exacta["Ruta"], "ruta": [nombre(p) for p in exacta["Ruta"]], "km": round(exacta["Km"], 1),
                    "ms": round(t_exacta, 1)},
-        "rapida": {"ruta": [nombre(p) for p in rapida["Ruta"]], "km": round(rapida["Km"], 1),
+        "rapida": {"ids": rapida["Ruta"], "ruta": [nombre(p) for p in rapida["Ruta"]], "km": round(rapida["Km"], 1),
                    "ms": round(t_rapida, 1)},
     })
 

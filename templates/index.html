@@ -27,6 +27,15 @@
   pre { background: #f4f1ec; padding: 10px; border-radius: 6px; max-height: 220px; overflow-y: auto; }
   table { border-collapse: collapse; width: 100%; }
   td, th { border-bottom: 1px solid #eee; padding: 6px; text-align: left; vertical-align: top; }
+  .mapas { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 4px; }
+  .mapas figure { flex: 1 1 300px; margin: 0; }
+  .mapas svg { display: block; width: 100%; background: #f4f1ec; }
+  .mapas figcaption { font-size: 14px; color: #666; margin-top: 4px; }
+  .mapas text { font-size: 13px; fill: #222; paint-order: stroke; stroke: #f4f1ec; stroke-width: 4px; }
+  .mapas polyline { fill: none; stroke-linejoin: round; }
+  .activa { stroke: #b3261e; stroke-width: 2.5; }
+  .otra { stroke: #777; stroke-width: 1.5; stroke-dasharray: 4 4; }
+  button[aria-pressed=true] { background: #b3261e; color: white; }
   label { display: inline-block; width: 45%; margin: 3px 0; }
 </style>
 </head>
@@ -206,7 +215,9 @@ async function calcularRuta() {
   const r = await post("/ruta", elegidas);
   if (r.error) { document.getElementById("resRuta").innerHTML = r.error; return; }
   const dif = ((r.rapida.km / r.exacta.km - 1) * 100).toFixed(1);
+  ultimaRuta = r;
   document.getElementById("resRuta").innerHTML = `
+    <div id="mapa"></div>
     <table>
       <tr><th></th><th>Fuerza bruta (exacta)</th><th>Vecino más cercano (rápida)</th></tr>
       <tr><td>Idea</td><td>Prueba todos los órdenes: ${r.n}! = ${factorial(r.n).toLocaleString("es-AR")} rutas</td>
@@ -216,6 +227,67 @@ async function calcularRuta() {
       <tr><td>Tiempo</td><td>${r.exacta.ms} ms</td><td>${r.rapida.ms} ms</td></tr>
       <tr><td>Ruta</td><td>${r.exacta.ruta.join("<br>")}</td><td>${r.rapida.ruta.join("<br>")}</td></tr>
     </table>`;
+  dibujarMapa("exacta");
+}
+
+// Mapa a escala, con las coordenadas de pizzeria.pl. Son dos vistas de lo mismo:
+// en el centro las pizzerías están tan cerca que hace falta ampliarlo.
+let ultimaRuta;
+const CIUDAD = {lat: -34.6070, lon: -58.4000, escala: 4700};    // escala: píxeles por grado
+const CENTRO = {lat: -34.6017, lon: -58.3822, escala: 32000};
+const ANCHO = 400, ALTO = 340;
+// Dónde va cada nombre respecto de su punto, para que no se pisen: [x, y, alineación]
+const ETIQUETAS = {
+  obelisco: [6, 20, "end"], guerrin: [0, -12, "middle"], inmortales: [0, 22, "middle"],
+  cuartetas: [0, -12, "middle"], palacio: [70, 20, "end"], cuartito: [10, 5, "start"],
+  banchero: [0, 20, "middle"], angelin: [0, 20, "middle"], kentucky: [0, -12, "middle"]
+};
+
+function enMapa(vista, l) {
+  return [ANCHO / 2 + (l.lon - vista.lon) * Math.cos(vista.lat * Math.PI / 180) * vista.escala,
+          ALTO / 2 - (l.lat - vista.lat) * vista.escala];
+}
+function estaEnElCentro(l) {
+  const [x, y] = enMapa(CENTRO, l);
+  return x > 0 && x < ANCHO && y > 0 && y < ALTO;
+}
+
+function dibujarVista(vista, cual, titulo) {
+  const r = ultimaRuta, ids = r[cual].ids, otra = cual === "exacta" ? "rapida" : "exacta";
+  const linea = (ruta, clase) => `<polyline class="${clase}" points="${
+    ruta.map(id => enMapa(vista, r.lugares[id]).join()).join(" ")}"/>`;
+  let svg = linea(r[otra].ids, "otra") + linea(ids, "activa");
+
+  ids.slice(0, -1).forEach((id, k) => {
+    const l = r.lugares[id], [x, y] = enMapa(vista, l), [dx, dy, lado] = ETIQUETAS[id];
+    svg += `<circle cx="${x}" cy="${y}" r="${vista === CIUDAD && estaEnElCentro(l) ? 2 : 4}"/>`;
+    if ((vista === CENTRO) === estaEnElCentro(l))
+      svg += `<text x="${x + dx}" y="${y + dy}" text-anchor="${lado}">${
+        id === "obelisco" ? "Obelisco" : k + ". " + l.nombre}</text>`;
+  });
+
+  if (vista === CIUDAD) {   // recuadro de la zona ampliada
+    const [x, y] = enMapa(CIUDAD, CENTRO), a = ANCHO * CIUDAD.escala / CENTRO.escala,
+          h = ALTO * CIUDAD.escala / CENTRO.escala;
+    svg += `<rect x="${x - a / 2}" y="${y - h / 2}" width="${a}" height="${h}" fill="none" stroke="#222"/>
+            <text x="${x}" y="${y - h / 2 - 7}" text-anchor="middle">Centro</text>`;
+  }
+  // Escala gráfica: un grado de latitud son unos 111,2 km
+  const metros = vista === CIUDAD ? 1000 : 200, largo = metros / 111200 * vista.escala;
+  svg += `<path d="M12 ${ALTO - 18}v6h${largo}v-6" fill="none" stroke="#222"/>
+          <text x="${18 + largo}" y="${ALTO - 11}">${metros === 1000 ? "1 km" : "200 m"}</text>`;
+  return `<figure><svg viewBox="0 0 ${ANCHO} ${ALTO}" role="img" aria-label="${titulo}: ${
+    r[cual].ruta.join(", ")}">${svg}</svg><figcaption>${titulo}</figcaption></figure>`;
+}
+
+function dibujarMapa(cual) {
+  const boton = (c, texto) =>
+    `<button aria-pressed="${c === cual}" onclick="dibujarMapa('${c}')">${texto}</button>`;
+  document.getElementById("mapa").innerHTML =
+    boton("exacta", "Fuerza bruta") + boton("rapida", "Vecino más cercano") +
+    `<div class="mapas">${dibujarVista(CIUDAD, cual, "Recorrido completo")}${
+      dibujarVista(CENTRO, cual, "Centro ampliado")}</div>
+     <p class="gris">Línea roja: ruta elegida, numerada en orden de visita. Línea punteada: la otra ruta.</p>`;
 }
 function factorial(n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 
