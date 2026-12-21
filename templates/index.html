@@ -389,7 +389,7 @@ async function calcularRuta() {
       <tr><th></th><th>Fuerza bruta (exacta)</th><th>Vecino más cercano (rápida)</th></tr>
       <tr><td>Idea</td><td>Prueba todos los órdenes: ${r.n}! = ${factorial(r.n).toLocaleString("es-AR")} rutas</td>
           <td>Va siempre a la más cercana</td></tr>
-      <tr><td>Complejidad</td><td>O(n!)</td><td>O(n²)</td></tr>
+      <tr><td>Complejidad</td><td>O(n · n!)</td><td>O(n²)</td></tr>
       <tr><td>Kilómetros</td><td><b>${numero(r.exacta.km)} km</b></td><td>${numero(r.rapida.km)} km (${dif})</td></tr>
       <tr><td>Tiempo</td><td>${numero(r.exacta.ms)} ms</td><td>${numero(r.rapida.ms)} ms</td></tr>
       <tr><td>Ruta</td><td>${r.exacta.ruta.join("<br>")}</td><td>${r.rapida.ruta.join("<br>")}</td></tr>
@@ -403,7 +403,8 @@ let ultimaRuta;
 const CIUDAD = {lat: -34.6070, lon: -58.4000, escala: 4700};    // escala: píxeles por grado
 const CENTRO = {lat: -34.6017, lon: -58.3822, escala: 32000};
 const ANCHO = 400, ALTO = 340;
-// Dónde va cada nombre respecto de su punto, para que no se pisen: [x, y, alineación]
+// Dónde va cada nombre respecto de su punto, para que no se pisen: [x, y, alineación].
+// Una pizzería que no esté acá lleva el nombre arriba.
 const ETIQUETAS = {
   obelisco: [6, 20, "end"], guerrin: [0, -12, "middle"], inmortales: [0, 22, "middle"],
   cuartetas: [0, -12, "middle"], palacio: [70, 20, "end"], cuartito: [10, 5, "start"],
@@ -426,7 +427,7 @@ function dibujarVista(vista, cual, titulo) {
   let svg = linea(r[otra].ids, "otra") + linea(ids, "activa");
 
   ids.slice(0, -1).forEach((id, k) => {
-    const l = r.lugares[id], [x, y] = enMapa(vista, l), [dx, dy, lado] = ETIQUETAS[id];
+    const l = r.lugares[id], [x, y] = enMapa(vista, l), [dx, dy, lado] = ETIQUETAS[id] || [0, -12, "middle"];
     svg += `<circle cx="${x}" cy="${y}" r="${vista === CIUDAD && estaEnElCentro(l) ? 2 : 4}"/>`;
     if ((vista === CENTRO) === estaEnElCentro(l))
       svg += `<text x="${x + dx}" y="${y + dy}" text-anchor="${lado}">${
