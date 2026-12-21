@@ -27,6 +27,21 @@
   pre { background: #f4f1ec; padding: 10px; border-radius: 6px; max-height: 220px; overflow-y: auto; }
   table { border-collapse: collapse; width: 100%; }
   td, th { border-bottom: 1px solid #eee; padding: 6px; text-align: left; vertical-align: top; }
+  .pedido { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .carta { flex: 1 1 320px; list-style: none; margin: 0; padding: 0; }
+  .carta li { display: flex; align-items: center; padding: 5px 0; }
+  .carta .puntos { flex: 1; border-bottom: 2px dotted #c9b8a6; margin: 8px 10px 0; }
+  .carta button { width: 34px; height: 34px; padding: 0; margin: 0; font-size: 18px; }
+  .carta b { width: 34px; text-align: center; }
+  .comanda { flex: 0 1 280px; background: #fffdf0; border: 1px solid #d8d2b8; padding: 14px 16px;
+             font-family: "Courier New", monospace; }
+  .comanda h3 { margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px dashed #888;
+                font-size: 16px; text-align: center; }
+  .comanda ul { list-style: none; margin: 0; padding: 0; min-height: 110px; }
+  .comanda li { padding: 2px 0; font-weight: bold; }
+  .comanda li span { display: inline-block; width: 3ch; }
+  .comanda p { margin: 8px 0; padding-top: 8px; border-top: 1px dashed #888; font-size: 13px;
+               overflow-wrap: anywhere; }
   .mapas { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 4px; }
   .mapas figure { flex: 1 1 300px; margin: 0; }
   .mapas svg { display: block; width: 100%; background: #f4f1ec; }
@@ -54,11 +69,16 @@
 <!-- ============ 2 y 3. PEDIDO ============ -->
 <h2>2. Hacer un pedido</h2>
 <div class="caja">
-  <p>Elegí cuántas querés de cada cosa:</p>
-  <div id="productos"></div>
-  <p>Tu pedido: <code id="textoPedido" class="gris">(todavía vacío)</code></p>
-  <button class="principal" onclick="hacerPedido(textoDelPedido())">Revisar pedido</button>
-  <button onclick="vaciar()">Vaciar</button>
+  <div class="pedido">
+    <ul class="carta" id="productos"></ul>
+    <div class="comanda">
+      <h3>COMANDA</h3>
+      <ul id="renglones"></ul>
+      <p>El autómata lee:<br><span id="textoPedido"></span></p>
+      <button class="principal" onclick="hacerPedido(textoDelPedido())">Revisar pedido</button>
+      <button onclick="vaciar()">Vaciar</button>
+    </div>
+  </div>
 
   <details style="margin-top:14px">
     <summary class="gris">Escribir el pedido a mano (para probar el autómata con pedidos mal escritos)</summary>
@@ -143,24 +163,31 @@ async function empezar() {
 // ---------- 2 y 3. Pedido: autómata + máquina de Turing ----------
 // Los botones arman el texto del pedido (por ejemplo "2 muzza, 1 faina").
 // Ese texto después lo revisa el autómata, igual que si lo escribieran a mano.
-const PRODUCTOS = ["muzza", "faina", "fugazzeta", "napolitana", "calabresa", "canchera", "empanadas"];
+// A la izquierda, la palabra que entiende el autómata; a la derecha, cómo se muestra.
+const NOMBRES = {muzza: "Muzza", faina: "Fainá", fugazzeta: "Fugazzeta", napolitana: "Napolitana",
+                 calabresa: "Calabresa", canchera: "Canchera", empanadas: "Empanadas"};
+const PRODUCTOS = Object.keys(NOMBRES);
 const cantidad = {};
 
 function dibujarProductos() {
   document.getElementById("productos").innerHTML = PRODUCTOS.map(p => `
-    <div style="display:inline-block; width:31%; margin:4px 0">
-      <button onclick="cambiar('${p}', -1)">−</button>
-      <b id="cant-${p}" style="display:inline-block; width:22px; text-align:center">${cantidad[p] || 0}</b>
-      <button onclick="cambiar('${p}', 1)">+</button>
-      ${p}
-    </div>`).join("");
+    <li>${NOMBRES[p]}<span class="puntos"></span>
+      <button aria-label="Sacar ${NOMBRES[p]}" onclick="cambiar('${p}', -1)">−</button>
+      <b id="cant-${p}">0</b>
+      <button aria-label="Agregar ${NOMBRES[p]}" onclick="cambiar('${p}', 1)">+</button></li>`).join("");
+  dibujarComanda();
+}
+
+function dibujarComanda() {
+  document.getElementById("renglones").innerHTML = PRODUCTOS.filter(p => cantidad[p] > 0)
+    .map(p => `<li><span>${cantidad[p]}</span>${NOMBRES[p]}</li>`).join("");
+  document.getElementById("textoPedido").textContent = textoDelPedido() || "(todavía vacío)";
 }
 
 function cambiar(producto, delta) {
   cantidad[producto] = Math.max(0, (cantidad[producto] || 0) + delta);
   document.getElementById("cant-" + producto).textContent = cantidad[producto];
-  const t = textoDelPedido();
-  document.getElementById("textoPedido").textContent = t || "(todavía vacío)";
+  dibujarComanda();
 }
 
 function textoDelPedido() {
@@ -170,7 +197,6 @@ function textoDelPedido() {
 function vaciar() {
   PRODUCTOS.forEach(p => cantidad[p] = 0);
   dibujarProductos();
-  document.getElementById("textoPedido").textContent = "(todavía vacío)";
   document.getElementById("resPedido").innerHTML = "";
 }
 
