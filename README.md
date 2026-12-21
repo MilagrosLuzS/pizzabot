@@ -88,8 +88,8 @@ Para apagarlo: en la terminal, `Ctrl + C`.
 
 En la página hay tres partes:
 1. **¿A qué pizzería voy?** — el chat del sistema experto. Respondés con botones y te recomienda pizzerías con el porqué.
-2. **Hacer un pedido** — armás el pedido con los botones + y − de cada producto. Abajo se va escribiendo solo (por ejemplo `2 muzza, 1 faina, 3 fugazzeta`). Al tocar "Revisar pedido", el autómata revisa que esté bien escrito y la máquina de Turing suma las porciones. En "Escribir el pedido a mano" se puede probar un pedido mal escrito, como `2 muzza,, faina`, para ver cómo lo rechaza el autómata.
-3. **Noche de pizza** — elegís pizzerías y calcula la ruta más corta de dos formas (fuerza bruta y vecino más cercano) para comparar.
+2. **Hacer un pedido** — armás el pedido con los botones + y − de cada producto. La comanda del costado se va llenando sola y muestra el texto que lee el autómata (por ejemplo `2 muzza, 1 faina, 3 fugazzeta`). Al tocar "Revisar pedido", el autómata revisa que esté bien escrito y la máquina de Turing suma las porciones. Los dos se pueden seguir paso a paso con los botones "Anterior" y "Siguiente" o con la barra. En "Escribir el pedido a mano" se puede probar un pedido mal escrito, como `2 muzza,, faina`, para ver cómo lo rechaza el autómata.
+3. **Noche de pizza** — elegís pizzerías y calcula la ruta más corta de dos formas (fuerza bruta y vecino más cercano) para comparar. Las dos rutas se ven en un mapa, con el centro ampliado.
 
 ## (Opcional) Pruebas, gráficos y análisis
 

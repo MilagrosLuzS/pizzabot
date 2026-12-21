@@ -60,8 +60,12 @@ def recomendar():
         if pregunta in validas and valor in validas[pregunta]:
             list(prolog.query(f"responder({pregunta}, {valor})"))
 
+    # Las tres mejores, más las que empaten con la tercera
+    ranking = consultar("recomendar(R), member(Total-P, R)")
+    ranking = [r for r in ranking if r["Total"] >= ranking[:3][-1]["Total"]]
+
     resultado = []
-    for r in consultar("recomendar(R), member(Total-P, R)")[:3]:
+    for r in ranking:
         datos = consultar(f"pizzeria({r['P']}, Nombre, Dir, _, _), puntaje({r['P']}, _, Motivos)")[0]
         resultado.append({"nombre": datos["Nombre"], "direccion": datos["Dir"],
                           "puntos": r["Total"], "motivos": datos["Motivos"]})

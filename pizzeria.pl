@@ -60,11 +60,11 @@ acompania(kentucky,  empanadas).
 % Para mostrar lindo los nombres de las pizzas
 nombre_pizza(muzza,          'muzzarella').
 nombre_pizza(fugazzeta,      'fugazzeta').
-nombre_pizza(jamon_morrones, 'jamón y morrones').
+nombre_pizza(jamon_morrones, 'pizza de jamón y morrones').
 nombre_pizza(canchera,       'pizza canchera (sin queso)').
 
-nombre_extra(faina,     'su fainá').
-nombre_extra(empanadas, 'sus empanadas').
+nombre_extra(faina,     'se destaca su fainá').
+nombre_extra(empanadas, 'se destacan sus empanadas').
 
 
 % ---------------------------------------------------------
@@ -100,8 +100,7 @@ punto(P, 2, 'tiene barra para comer de parado') :-
 punto(P, 1, Motivo) :-
     quiere(extra, Extra), Extra \== nada,
     acompania(P, Extra),
-    nombre_extra(Extra, N),
-    format(atom(Motivo), 'se destacan ~w', [N]).
+    nombre_extra(Extra, Motivo).
 punto(P, 1, Motivo) :-
     quiere(historia, si),
     pizzeria(P, _, _, _, Anio), Anio > 0, Anio < 1940,

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PizzaBot</title>
 <style>
   body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px;
@@ -17,7 +18,7 @@
   .opciones button, button { background: white; border: 1px solid #b3261e; color: #b3261e;
          padding: 6px 12px; border-radius: 6px; margin: 4px 4px 0 0; cursor: pointer; }
   button.principal { background: #b3261e; color: white; }
-  input[type=text] { padding: 7px; width: 320px; border: 1px solid #ccc; border-radius: 6px; }
+  input[type=text] { padding: 7px; width: 320px; max-width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
   .reco { border-left: 4px solid #b3261e; padding: 6px 10px; margin: 8px 0; background: #fffaf5; }
   .gris { color: #777; font-size: 14px; }
   .palabras span { display: inline-block; padding: 3px 9px; margin: 2px; border: 1px solid #bbb;
@@ -74,6 +75,14 @@
   .otra { stroke: #777; stroke-width: 1.5; stroke-dasharray: 4 4; }
   button[aria-pressed=true] { background: #b3261e; color: white; }
   label { display: inline-block; width: 45%; margin: 3px 0; }
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    .caja { padding: 12px; }
+    label { width: 100%; padding: 4px 0; }
+    td, th { font-size: 14px; padding: 6px 4px; }
+    .automata text { font-size: 20px; }
+    .mapas text { font-size: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -129,7 +138,10 @@ async function post(url, datos) {
                               body: JSON.stringify(datos)});
   return r.json();
 }
-function lindo(x) { return x.replaceAll("_", " "); }
+// Prolog usa átomos sin tildes ni espacios; acá se pasan a como se escriben.
+const TEXTOS = {jamon_morrones: "Jamón y morrones", faina: "Fainá", la_boca: "La Boca", si: "Sí"};
+function lindo(x) { return TEXTOS[x] || x[0].toUpperCase() + x.slice(1); }
+function numero(x) { return x.toLocaleString("es-AR", {maximumFractionDigits: 1}); }
 
 // ---------- 1. Chat del sistema experto ----------
 let preguntas = [], respuestas = {}, i = 0;
@@ -162,11 +174,16 @@ async function terminar() {
     decir("No encontré ninguna que cumpla lo que pediste. ¡Probá de nuevo!", "bot");
   } else {
     let html = "Te recomiendo:";
-    recos.forEach((r, k) => {
-      html += `<div class="reco"><b>${k + 1}. ${r.nombre}</b> (${r.puntos} puntos)<br>
+    recos.forEach(r => {
+      const puesto = recos.filter(x => x.puntos > r.puntos).length + 1;
+      const empate = recos.filter(x => x.puntos === r.puntos).length > 1;
+      html += `<div class="reco"><b>${puesto}.º ${r.nombre}</b> (${r.puntos} ${
+               r.puntos === 1 ? "punto" : "puntos"}${empate ? ", empate" : ""})<br>
                <span class="gris">${r.direccion}</span><br>Porque ${r.motivos.join(", ")}.</div>`;
     });
     decir(html, "bot");
+    const chat = document.getElementById("chat");   // que se vea desde la primera
+    chat.scrollTop = chat.lastChild.offsetTop - chat.offsetTop;
   }
   const b = document.createElement("button");
   b.textContent = "Empezar de nuevo";
@@ -363,7 +380,8 @@ async function calcularRuta() {
   document.getElementById("resRuta").innerHTML = "<p class='gris'>Calculando...</p>";
   const r = await post("/ruta", elegidas);
   if (r.error) { document.getElementById("resRuta").innerHTML = r.error; return; }
-  const dif = ((r.rapida.km / r.exacta.km - 1) * 100).toFixed(1);
+  const dif = r.rapida.km === r.exacta.km ? "igual"
+            : numero((r.rapida.km / r.exacta.km - 1) * 100) + "% más";
   ultimaRuta = r;
   document.getElementById("resRuta").innerHTML = `
     <div id="mapa"></div>
@@ -372,8 +390,8 @@ async function calcularRuta() {
       <tr><td>Idea</td><td>Prueba todos los órdenes: ${r.n}! = ${factorial(r.n).toLocaleString("es-AR")} rutas</td>
           <td>Va siempre a la más cercana</td></tr>
       <tr><td>Complejidad</td><td>O(n!)</td><td>O(n²)</td></tr>
-      <tr><td>Kilómetros</td><td><b>${r.exacta.km} km</b></td><td>${r.rapida.km} km (${dif}% más)</td></tr>
-      <tr><td>Tiempo</td><td>${r.exacta.ms} ms</td><td>${r.rapida.ms} ms</td></tr>
+      <tr><td>Kilómetros</td><td><b>${numero(r.exacta.km)} km</b></td><td>${numero(r.rapida.km)} km (${dif})</td></tr>
+      <tr><td>Tiempo</td><td>${numero(r.exacta.ms)} ms</td><td>${numero(r.rapida.ms)} ms</td></tr>
       <tr><td>Ruta</td><td>${r.exacta.ruta.join("<br>")}</td><td>${r.rapida.ruta.join("<br>")}</td></tr>
     </table>`;
   dibujarMapa("exacta");
