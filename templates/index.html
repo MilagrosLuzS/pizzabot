@@ -20,10 +20,32 @@
   input[type=text] { padding: 7px; width: 320px; border: 1px solid #ccc; border-radius: 6px; }
   .reco { border-left: 4px solid #b3261e; padding: 6px 10px; margin: 8px 0; background: #fffaf5; }
   .gris { color: #777; font-size: 14px; }
-  .estados span { display: inline-block; padding: 3px 8px; margin: 2px; border-radius: 4px;
-                  background: #eee; font-family: monospace; }
-  .estados span.error { background: #f8d7d4; }
-  .estados span.ok { background: #d6efdc; }
+  .palabras span { display: inline-block; padding: 3px 9px; margin: 2px; border: 1px solid #bbb;
+                   font-family: monospace; font-size: 15px; }
+  .palabras .leida { background: #eee; }
+  .palabras .actual { background: #222; border-color: #222; color: white; }
+  .automata { display: block; width: 100%; max-width: 560px; }
+  .automata circle { fill: white; stroke: #555; stroke-width: 1.5; }
+  .automata path { fill: none; stroke: #555; stroke-width: 1.5; }
+  .automata .punta { fill: #555; stroke: none; }
+  .automata text { font-size: 14px; fill: #444; text-anchor: middle; }
+  .automata .aca circle { fill: #222; }
+  .automata .aca .doble { stroke: white; }
+  .automata .aca text { fill: white; }
+  .automata .usada { stroke: #b3261e; stroke-width: 3; }
+  .cinta { display: flex; overflow-x: auto; padding: 30px 0 8px; }
+  .cinta span { position: relative; flex: 0 0 30px; height: 36px; line-height: 36px; text-align: center;
+                border: 1px solid #999; margin-right: -1px; font-family: monospace; font-size: 18px; }
+  .cinta .blanco { color: #bbb; }
+  .cinta .cabezal { background: #222; color: white; }
+  .cinta .cabezal::before { content: attr(data-estado); position: absolute; left: -6px; right: -6px;
+                            top: -30px; line-height: 26px; font-size: 15px; font-weight: bold; color: #222; }
+  .pasos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
+  .pasos button { margin: 0; }
+  .pasos input { flex: 1 1 160px; max-width: 320px; accent-color: #b3261e; }
+  .bien, .mal { font-weight: bold; }
+  .bien { color: #1f6b3a; }
+  .mal { color: #b3261e; }
   pre { background: #f4f1ec; padding: 10px; border-radius: 6px; max-height: 220px; overflow-y: auto; }
   table { border-collapse: collapse; width: 100%; }
   td, th { border-bottom: 1px solid #eee; padding: 6px; text-align: left; vertical-align: top; }
@@ -210,21 +232,122 @@ async function hacerPedido(texto) {
     return;
   }
   const r = await post("/pedido", {texto: texto});
-  let html = `<h3>Autómata</h3><p>Pedido: <code>${sinHtml(texto)}</code></p><p>Palabras (tokens): ` +
-             r.palabras.map(p => `<code>${sinHtml(p)}</code>`).join(" ") + "</p>";
-  html += '<p class="estados">Estados: ' + r.camino.map(e =>
-          `<span class="${e === 'error' ? 'error' : (e === 'q2' ? 'ok' : '')}">${e}</span>`).join(" → ") + "</p>";
-  if (!r.valido) {
-    html += "<p><b>❌ Pedido mal escrito.</b> El autómata no terminó en el estado final (q2).</p>";
-  } else {
-    html += "<p><b>✅ Pedido válido.</b> El autómata terminó en q2, que es el estado final.</p>";
-    html += `<h3>Máquina de Turing</h3><p>Cinta de entrada: <code>${r.cinta}</code> →
-             resultado: <code>${r.resultado}</code> = <b>${r.total} porciones</b>
-             (en ${r.fotos.length - 1} pasos)</p>`;
-    html += "<p class='gris'>Paso a paso (el estado está entre corchetes, donde está el cabezal; _ es blanco):</p>";
-    html += "<pre>" + r.fotos.map((f, k) => `${String(k).padStart(3)}: ${f}`).join("\n") + "</pre>";
-  }
+  const ultimo = r.camino[r.camino.length - 1];
+  let html = `<h3>Autómata</h3>
+    <p class="${r.valido ? "bien" : "mal"}">${r.valido
+      ? "Pedido válido: el autómata terminó en q2, el estado final."
+      : `Pedido mal escrito: el autómata terminó en ${ultimo} y solo acepta si termina en q2.`}</p>
+    <div class="palabras" id="palabras"></div>
+    <div id="diagrama"></div>
+    <p id="detalleAutomata" aria-live="polite"></p>
+    <div class="pasos" id="pasosAutomata"></div>`;
+  if (r.valido) html += `<h3>Máquina de Turing</h3>
+    <p>Suma <code>${r.cinta}</code> y deja <code>${r.resultado}</code>:
+       <b>${r.total} ${r.total === 1 ? "porción" : "porciones"}</b>, en ${r.fotos.length - 1} pasos.</p>
+    <div class="cinta" id="cinta"></div>
+    <p id="detalleTuring" aria-live="polite"></p>
+    <div class="pasos" id="pasosTuring"></div>
+    <details><summary class="gris">Ver todos los pasos como texto</summary>
+      <pre>${r.fotos.map((f, k) => `${String(k).padStart(3)}: ${f}`).join("\n")}</pre></details>`;
   document.getElementById("resPedido").innerHTML = html;
+
+  controlarPasos("pasosAutomata", r.palabras.length, k => dibujarAutomata(r, k));
+  if (r.valido) {
+    const pasos = leerFotos(r.fotos);
+    controlarPasos("pasosTuring", pasos.length - 1, k => dibujarCinta(pasos, k));
+  }
+}
+
+// Botones y barra para ir paso a paso. dibujar(k) muestra el paso k.
+function controlarPasos(id, total, dibujar) {
+  const div = document.getElementById(id);
+  div.innerHTML = `<button>Anterior</button><button>Siguiente</button>
+    <input type="range" min="0" max="${total}" value="0" aria-label="Paso"><span class="gris"></span>`;
+  const [anterior, siguiente] = div.querySelectorAll("button"), barra = div.querySelector("input");
+  const mostrar = () => {
+    div.querySelector("span").textContent = `Paso ${barra.value} de ${total}`;
+    dibujar(Number(barra.value));
+  };
+  anterior.onclick = () => { barra.stepDown(); mostrar(); };
+  siguiente.onclick = () => { barra.stepUp(); mostrar(); };
+  barra.oninput = mostrar;
+  mostrar();
+}
+
+// El dibujo repite las flechas de pizzeria.pl. El camino recorrido viene de Prolog.
+function dibujarAutomata(r, k) {
+  const desde = r.camino[k - 1], hasta = r.camino[k], palabra = k ? sinHtml(r.palabras[k - 1]) : "";
+  document.getElementById("palabras").innerHTML = r.palabras.map((p, j) =>
+    `<span class="${j === k - 1 ? "actual" : j < k ? "leida" : ""}">${sinHtml(p)}</span>`).join("");
+
+  const flecha = (a, b, d, extra = "") => {
+    const usada = a === desde && b === hasta;
+    return `<path d="${d}" ${extra} class="${usada ? "usada" : ""}" marker-end="url(#${usada ? "roja" : "gris"})"/>`;
+  };
+  const estado = (e, x, y, radio = 26) => `<g class="${e === hasta ? "aca" : ""}">
+    <circle cx="${x}" cy="${y}" r="${radio}"/>${
+    e === "q2" ? `<circle class="doble" cx="${x}" cy="${y}" r="${radio - 5}"/>` : ""}
+    <text x="${x}" y="${y + 5}">${e}</text></g>`;
+  const punta = (id, color) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9"
+    markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="punta" style="fill:${color}" d="M0 0L10 5L0 10z"/></marker>`;
+  const raya = 'stroke-dasharray="4 4"';
+  document.getElementById("diagrama").innerHTML = `
+    <svg class="automata" viewBox="0 0 520 235" role="img" aria-label="Autómata, estado actual: ${hasta}">
+      <defs>${punta("gris", "#555")}${punta("roja", "#b3261e")}</defs>
+      <path d="M20 95H52" marker-end="url(#gris)"/>
+      ${flecha("q0", "q1", "M106 95H232")}<text x="169" y="86">número</text>
+      ${flecha("q1", "q2", "M286 95H412")}<text x="349" y="86">producto</text>
+      ${flecha("q2", "q0", "M428 71C390 10 130 10 92 71")}<text x="260" y="18">coma</text>
+      ${flecha("q0", "error", "M97 116L232 192", raya)}
+      ${flecha("q1", "error", "M260 121V170", raya)}
+      ${flecha("q2", "error", "M423 116L288 192", raya)}
+      <text x="430" y="180">cualquier otra cosa</text>
+      ${estado("q0", 80, 95)}${estado("q1", 260, 95)}${estado("q2", 440, 95)}${estado("error", 260, 200, 28)}
+    </svg>`;
+
+  document.getElementById("detalleAutomata").innerHTML =
+    k === 0 ? "Empieza en q0. Todavía no leyó nada."
+    : desde === "error" ? `Lee <code>${palabra}</code>. De error no se sale.`
+    : hasta === "error" ? `Lee <code>${palabra}</code>. Desde ${desde} no hay flecha para eso: va a error.`
+    : `Lee <code>${palabra}</code> y pasa de ${desde} a ${hasta}.`;
+}
+
+// Cada foto es un texto como "11[q0]+1". La pasamos a estado, celdas y posición del cabezal.
+// La posición es absoluta, así la cinta queda quieta y lo que se mueve es el cabezal.
+function leerFotos(fotos) {
+  let pos = 0, largoAnterior = 0;
+  return fotos.map((f, k) => {
+    const [, izq, estado, resto] = f.match(/^(.*)\[(\w+)\](.*)$/);
+    if (k > 0) pos += izq.length > largoAnterior ? 1 : -1;
+    largoAnterior = izq.length;
+    return {estado, pos, inicio: pos - izq.length, celdas: izq + resto};
+  });
+}
+
+const QUE_HACE = {q0: "busca un +", q1: "va hasta el final", q2: "borra el último 1",
+                  q3: "vuelve al principio"};
+
+function dibujarCinta(pasos, k) {
+  const leer = (p, i) => p.celdas[i - p.inicio] || "_";
+  const p = pasos[k], sig = pasos[k + 1];
+  const desde = Math.min(...pasos.map(x => x.inicio)),
+        hasta = Math.max(...pasos.map(x => x.inicio + x.celdas.length));
+  let html = "";
+  for (let i = desde; i < hasta; i++) {
+    const c = leer(p, i);
+    html += `<span class="${c === "_" ? "blanco" : ""} ${i === p.pos ? "cabezal" : ""}"
+                   data-estado="${p.estado}">${c}</span>`;
+  }
+  const cinta = document.getElementById("cinta");
+  cinta.innerHTML = html;
+  const cabezal = cinta.querySelector(".cabezal");
+  cinta.scrollLeft = cabezal.offsetLeft - cinta.offsetLeft - cinta.clientWidth / 2;
+
+  document.getElementById("detalleTuring").innerHTML = !sig
+    ? "Estado fin: no quedan + en la cinta. Cada 1 es una porción."
+    : `Estado ${p.estado} (${QUE_HACE[p.estado]}): lee <code>${leer(p, p.pos)}</code>,
+       escribe <code>${leer(sig, p.pos)}</code>, se mueve a la ${sig.pos > p.pos ? "derecha" : "izquierda"}
+       y pasa a ${sig.estado}.`;
 }
 
 // ---------- 4. Ruta ----------
