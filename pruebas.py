@@ -34,7 +34,7 @@ r = recomendar({"pizza": "cualquiera", "zona": "cualquiera", "parado": "no", "ex
 casos.append(("Sistema experto", "no pide nada en particular", "ninguna", r[0] if r else "ninguna", r == []))
 
 # ---------- Autómata ----------
-for pedido, esperado in [("2 muzza, 1 faina, 3 fugazzeta", "valido"), ("1 canchera", "valido"),
+for pedido, esperado in [("2 muzza, 1 faina, 3 fugazzeta", "valido"), ("1 canchera", "valido"), ("1 jamon_morrones", "valido"),
                          ("2 muzza,, faina", "invalido"), ("dos muzza", "invalido"),
                          ("2 muzza 1 faina", "invalido"), ("2", "invalido"), ("3 sushi", "invalido")]:
     res = str(uno(f"revisar_pedido('{pedido}', _, _, R)")["R"])

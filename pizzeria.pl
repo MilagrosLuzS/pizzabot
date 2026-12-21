@@ -141,6 +141,7 @@ limpiar :- retractall(quiere(_, _)).
 
 producto(muzza).
 producto(fugazzeta).
+producto(jamon_morrones).
 producto(napolitana).
 producto(calabresa).
 producto(canchera).

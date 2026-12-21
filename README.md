@@ -16,7 +16,7 @@ La primera vez lleva unos 15 minutos. Seguí los pasos en orden.
 | `prueba_pyswip.py` | Prueba de que Python se conecta con Prolog |
 | `grafico.py` | Mide los tiempos de la ruta y arma `complejidad.png` |
 | `analisis_np.py` | Analiza el problema del viajante: en qué casos falla la heurística, gráfico del peor caso (`rutas_ejemplo.png`) y proyección de tiempos |
-| `pruebas.py` | 17 casos de prueba de todas las partes del sistema |
+| `pruebas.py` | 18 casos de prueba de todas las partes del sistema |
 | `requirements.txt` | Las librerías de Python que hacen falta |
 | `docs/` | El informe (Word) y la guía para el oral (PDF) |
 
@@ -94,7 +94,7 @@ En la página hay tres partes:
 ## (Opcional) Pruebas, gráficos y análisis
 
 ```
-python pruebas.py        # corre los 17 casos de prueba (tiene que decir 17 de 17)
+python pruebas.py        # corre los 18 casos de prueba (tiene que decir 18 de 18)
 python grafico.py        # mide tiempos y arma complejidad.png
 python analisis_np.py    # casos donde falla la heurística + proyección (tarda unos segundos)
 ```

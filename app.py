@@ -76,7 +76,7 @@ def recomendar():
 
 @app.route("/pedido", methods=["POST"])
 def pedido():
-    txt = request.json.get("texto", "")[:100]
+    txt = request.json.get("texto", "")[:200]
     r = consultar(f"revisar_pedido({atomo(txt)}, Palabras, Camino, Resultado)")[0]
     respuesta = {"palabras": r["Palabras"], "camino": r["Camino"],
                  "valido": r["Resultado"] == "valido"}
