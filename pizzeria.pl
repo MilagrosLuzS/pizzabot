@@ -16,14 +16,13 @@
 % HECHOS: las pizzerías
 % ---------------------------------------------------------
 % pizzeria(Id, Nombre, Direccion, Zona, AnioFundacion)
-% (0 = no tenemos el dato del año)
 
 pizzeria(guerrin,    'Güerrín',               'Av. Corrientes 1368',        centro,  1932).
 pizzeria(cuartetas,  'Las Cuartetas',         'Av. Corrientes 838',         centro,  1932).
-pizzeria(palacio,    'El Palacio de la Pizza','Av. Corrientes 751',         centro,  0).
+pizzeria(palacio,    'El Palacio de la Pizza','Av. Corrientes 751',         centro,  1956).
 pizzeria(cuartito,   'El Cuartito',           'Talcahuano 937',             centro,  1934).
 pizzeria(banchero,   'Banchero',              'Almirante Brown y Suárez',   la_boca, 1932).
-pizzeria(inmortales, 'Los Inmortales',        'Av. Corrientes 1369',        centro,  0).
+pizzeria(inmortales, 'Los Inmortales',        'Av. Corrientes 1369',        centro,  1951).
 pizzeria(angelin,    'Angelín',               'Av. Córdoba 5270',           palermo, 1938).
 pizzeria(kentucky,   'Kentucky',              'Av. Santa Fe y Godoy Cruz',  palermo, 1942).
 
